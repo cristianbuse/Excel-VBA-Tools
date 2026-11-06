@@ -199,6 +199,7 @@ Public Sub WaitForCalculations(ByVal maxMilliSecondsToWait As Long)
     Dim remainingTriesToFixBug As Long: remainingTriesToFixBug = 3
     Dim tMax As Date: tMax = NowMs() + maxMilliSecondsToWait / msPerDay
     '
+    DoEvents
     Do While Application.CalculationState <> xlDone Or Not Application.Ready
         DoEvents
         If NowMs() > tMax Then Exit Do
