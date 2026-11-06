@@ -110,7 +110,8 @@ Public Function Disconnect(Optional ByVal saveChanges As Boolean = False) As Boo
         Disconnect = True
     Else
         On Error Resume Next
-        m_book.Close saveChanges
+        If saveChanges Then m_book.Save 'Close True can freeze Excel
+        m_book.Close False
         Disconnect = (Err.Number = 0)
         On Error GoTo 0
     End If
