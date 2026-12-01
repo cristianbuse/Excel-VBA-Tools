@@ -75,9 +75,9 @@ Public Sub StoreState()
         m_eventOn = .EnableEvents
         m_repaintOn = .ScreenUpdating
         m_alertsOn = .DisplayAlerts
-        m_printOn = .PrintCommunication
         '
         On Error Resume Next 'In case no Workbook is open (running from AddIn)
+        m_printOn = .PrintCommunication: Err.Clear
         m_calcMode = .Calculation
         m_hasStoredCalcMode = (Err.Number = 0)
         On Error GoTo 0
@@ -106,11 +106,11 @@ Public Function RestoreState(Optional ByVal maxMilliSecondsToWait As Long = 0) A
             On Error GoTo ErrorHandler
         End If
         If .DisplayAlerts Xor m_alertsOn Then .DisplayAlerts = m_alertsOn
+        On Error Resume Next
         If .PrintCommunication Xor m_printOn Then
-            On Error Resume Next
             .PrintCommunication = m_printOn
-            On Error GoTo 0
         End If
+        On Error GoTo 0
     End With
     m_hasStoredState = False
     RestoreState = True
@@ -148,7 +148,9 @@ Public Function Sleep(Optional ByVal eventsOn As Boolean = False _
         On Error GoTo ErrorHandler
         If .ScreenUpdating Xor repaintOn Then .ScreenUpdating = repaintOn
         If .DisplayAlerts Xor alertsOn Then .DisplayAlerts = alertsOn
+        On Error Resume Next
         If .PrintCommunication Xor printOn Then .PrintCommunication = printOn
+        On Error GoTo 0
     End With
     Sleep = True
 Exit Function
@@ -180,7 +182,9 @@ Public Function Wake(Optional ByVal maxMilliSecondsToWait As Long = 0 _
         If Err.Number = 0 Then WaitForCalculations maxMilliSecondsToWait
         On Error GoTo ErrorHandler
         If .DisplayAlerts Xor alertsOn Then .DisplayAlerts = alertsOn
+        On Error Resume Next
         If .PrintCommunication Xor printOn Then .PrintCommunication = printOn
+        On Error GoTo 0
     End With
     Wake = True
 Exit Function
@@ -263,6 +267,7 @@ End Function
 Private Function GetUnlockedFormulaCell(ByVal wSheet As Worksheet) As Range
     Dim rngFormulas As Range
     Dim rngTemp As Range
+    Dim rngArea As Range
     Dim isLocked As Variant
     Dim tempCell As Range
     '
@@ -271,18 +276,20 @@ Private Function GetUnlockedFormulaCell(ByVal wSheet As Worksheet) As Range
     On Error GoTo 0
     If rngFormulas Is Nothing Then Exit Function
     '
-    For Each rngTemp In rngFormulas.Columns
-        isLocked = rngTemp.Locked
-        If IsNull(isLocked) Then isLocked = False
-        If Not isLocked Then
-            For Each tempCell In rngTemp
-                If Not tempCell.Locked Then
-                    Set GetUnlockedFormulaCell = tempCell
-                    Exit Function
-                End If
-            Next tempCell
-        End If
-    Next rngTemp
+    For Each rngArea In rngFormulas
+        For Each rngTemp In rngArea.Columns
+            isLocked = rngTemp.Locked
+            If IsNull(isLocked) Then isLocked = False
+            If Not isLocked Then
+                For Each tempCell In rngTemp
+                    If Not tempCell.Locked Then
+                        Set GetUnlockedFormulaCell = tempCell
+                        Exit Function
+                    End If
+                Next tempCell
+            End If
+        Next rngTemp
+    Next rngArea
 End Function
 
 '*******************************************************************************
