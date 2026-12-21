@@ -338,7 +338,8 @@ End Function
 '*******************************************************************************
 Public Sub SortListObjectIfNeeded(ByVal tbl As ListObject _
                                 , ByVal sortColumn As Long _
-                                , ByVal sortOrder As XlSortOrder)
+                                , ByVal sortOrder As XlSortOrder _
+                                , Optional ByVal compMode As VbCompareMethod = vbTextCompare)
     Const methodName As String = MODULE_NAME & ".SortListObjectIfNeeded"
     If tbl Is Nothing Then
         Err.Raise 91, methodName, "Table not set"
@@ -362,9 +363,18 @@ Public Sub SortListObjectIfNeeded(ByVal tbl As ListObject _
             If Not isPrevErr Then needsSort = Not sortAsc
         ElseIf isPrevErr Then
             needsSort = sortAsc
+        ElseIf IsEmpty(curr) Then
+            needsSort = False
+        ElseIf IsEmpty(prev) Then
+            needsSort = True
+        ElseIf VarType(prev) = vbString And VarType(curr) = vbString Then
+            If sortAsc Then
+                needsSort = (StrComp(prev, curr, compMode) = 1)
+            Else
+                needsSort = (StrComp(prev, curr, compMode) = -1)
+            End If
         ElseIf sortAsc Then
             needsSort = (prev > curr)
-            If needsSort Then needsSort = Not IsEmpty(curr)
         Else
             needsSort = (prev < curr)
         End If
@@ -381,7 +391,7 @@ Public Sub SortListObjectIfNeeded(ByVal tbl As ListObject _
     End With
     With tbl.Sort
         .Header = xlYes
-        .MatchCase = False
+        .MatchCase = (compMode = vbBinaryCompare)
         .Orientation = xlTopToBottom
         .SortMethod = xlPinYin
         .Apply

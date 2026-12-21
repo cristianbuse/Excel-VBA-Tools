@@ -153,7 +153,6 @@ Public Function GetBookItemNames(ByVal book As Workbook) As Collection
     Dim coll As New Collection
     With GetRootNode(book).ChildNodes
         Dim i As Long
-        ReDim arr(0 To .Count - 1)
         For i = 1 To .Count
             coll.Add .Item(i).BaseName
         Next i
